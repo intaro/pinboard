@@ -43,7 +43,7 @@
         "symfony/mailer": "8.1.*",
         "symfony/monolog-bundle": "^4.0",
         "symfony/process": "8.1.*",
-        "symfony/runtime": "8.1.*",
+        "symfony/runtime": "8.2.*",
         "symfony/security-bundle": "8.1.*",
         "symfony/twig-bridge": "8.1.*",
         "symfony/twig-bundle": "8.1.*",
