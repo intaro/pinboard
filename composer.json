@@ -29,7 +29,7 @@
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "algo26-matthias/idna-convert": "^4.0",
+        "algo26-matthias/idna-convert": "^5.0",
         "doctrine/dbal": "^4.4",
         "doctrine/doctrine-bundle": "^3.2",
         "doctrine/doctrine-migrations-bundle": "^4.0",
