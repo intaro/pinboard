@@ -113,8 +113,8 @@ updates; the rules below are binding.
 
 **PHP Dependencies (composer.json / composer.lock):**
 - Run `composer install` first (a stale `vendor/` falsifies the baseline), then `composer update --with-all-dependencies`.
-- Keep all `symfony/*` constraints and `extra.symfony.require` on the same minor (`8.1.*`); move to a new minor only deliberately and after reading `UPGRADE-8.x.md`. Prefer the LTS minor (`x.4`) once it exists.
-- After updating, `debug:container --deprecations` must be clean in `dev` and `test`; commit the regenerated `config/reference.php`.
+- Keep all `symfony/*` constraints and `extra.symfony.require` on the same minor (`8.2.*`); move to a new minor only deliberately and after reading `UPGRADE-8.x.md`. Prefer the LTS minor (`x.4`) once it exists.
+- After updating, `debug:container --deprecations` must be clean in `dev` and `test`; commit the regenerated `config/reference.php` and `config/schema.json`.
 - Flex recipe updates (`composer recipes:update`) go into a separate PR and are tried in a throwaway `git worktree`, never in the main checkout (see Working Rules).
 
 **JavaScript Dependencies (package.json / pnpm-lock.yaml):**
