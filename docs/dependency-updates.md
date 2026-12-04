@@ -64,7 +64,7 @@ done
 gh api repos/github/codeql-action/git/matching-refs/tags/v --jq '.[].ref' | grep -E 'tags/v[0-9]+$'
 
 # Base image digests
-for i in node:24-alpine composer:2 php:8.5.12-fpm-alpine nginx:1.30-alpine; do
+for i in node:26-alpine composer:2 php:8.6-fpm-alpine nginx:1.30-alpine; do
   docker pull -q $i >/dev/null && docker image inspect $i --format '{{index .RepoDigests 0}}'
 done
 
@@ -123,13 +123,15 @@ the vendor chunk and CSS mean the bundle output did not change.
 ### pnpm itself
 
 1. Read every major's release notes (`gh release view v<N>.0.0 -R pnpm/pnpm`).
-2. Set `packageManager` to the new version and install through corepack, as CI and Docker do:
-   `COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --no-frozen-lockfile`.
+2. Set `packageManager` to the new version and install that exact version:
+   `npm install --global "$(node -p 'require("./package.json").packageManager')"`.
+   Run `pnpm install --no-frozen-lockfile`. CI uses the official `pnpm/setup` action;
+   Docker and `make test` also read the version directly from `package.json`.
 3. pnpm 12+ **fails** on keys in `pnpm-workspace.yaml` it does not recognise — any error here must
    be fixed, not ignored.
 4. `pnpm-lock.yaml` must stay a single YAML document: `grep -c '^---$' pnpm-lock.yaml` must print
    `0`. See "Known pitfalls" for why `pmOnFail: ignore` is set.
-5. Run `corepack pnpm update` once so the new version re-resolves the lockfile now instead of
+5. Run `pnpm update` once so the new version re-resolves the lockfile now instead of
    inside the next Dependabot PR.
 
 ### Docker images and Alpine packages
@@ -235,9 +237,8 @@ Commit type follows [releasing.md → "Version discipline"](releasing.md):
   pnpm 12 writes its own resolution into a leading YAML document of `pnpm-lock.yaml`. GitHub's
   dependency graph reads only that first document, so every npm dependency disappears from it and
   Dependabot security alerts stop (dependabot/dependabot-core#15904, pnpm/pnpm#13805).
-  `pmOnFail: ignore` in `pnpm-workspace.yaml` keeps the lockfile single-document; corepack still
-  enforces the pinned version. Consequence: run pnpm through corepack (`corepack enable`) locally,
-  a globally installed pnpm no longer switches versions by itself.
+  `pmOnFail: ignore` in `pnpm-workspace.yaml` keeps the lockfile single-document. Install the
+  pinned pnpm version directly; a globally installed pnpm no longer switches versions by itself.
 - **PHP 8.5 PDO constants.** In Symfony YAML, use driver-specific constants such as
   `Pdo\Mysql::ATTR_INIT_COMMAND`; the legacy `PDO::MYSQL_ATTR_INIT_COMMAND` name emits a
   deprecation during the container build.

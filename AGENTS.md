@@ -119,7 +119,7 @@ updates; the rules below are binding.
 
 **JavaScript Dependencies (package.json / pnpm-lock.yaml):**
 - Run `CI=true pnpm update --latest` (updates the `package.json` ranges too; `CI=true` avoids TTY prompts).
-- pnpm itself is pinned by `package.json` `packageManager` and run through corepack everywhere (CI, `Dockerfile.pinboard`, `make test`). It may be bumped, majors included, after reading the release notes; keep `pnpm-workspace.yaml` free of unknown keys (pnpm 12 fails on them).
+- pnpm itself is pinned by `package.json` `packageManager` and installed directly in CI, `Dockerfile.pinboard`, and `make test`. It may be bumped, majors included, after reading the release notes; keep `pnpm-workspace.yaml` free of unknown keys (pnpm 12 fails on them).
 - `pnpm-lock.yaml` must remain a single YAML document (`grep -c '^---$' pnpm-lock.yaml` → `0`); do not remove `pmOnFail: ignore` / `minimumReleaseAgeStrict: false` from `pnpm-workspace.yaml` without re-checking the Dependabot issues referenced there.
 - `.nvmrc` follows the current Node.js **Active LTS** major; bump it together with the `node:<major>-alpine` images.
 
