@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/intaro/pinboard/compare/v2.2.0...v2.2.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ui:** show a custom page for missing timers ([#279](https://github.com/intaro/pinboard/issues/279)) ([5df3190](https://github.com/intaro/pinboard/commit/5df31909dbe307cd64862145e3740be7868e3787))
+
 ## [2.2.0](https://github.com/intaro/pinboard/compare/v2.1.28...v2.2.0) (2026-11-19)
 
 
