@@ -113,13 +113,13 @@ updates; the rules below are binding.
 
 **PHP Dependencies (composer.json / composer.lock):**
 - Run `composer install` first (a stale `vendor/` falsifies the baseline), then `composer update --with-all-dependencies`.
-- Keep all `symfony/*` constraints and `extra.symfony.require` on the same minor (`8.1.*`); move to a new minor only deliberately and after reading `UPGRADE-8.x.md`. Prefer the LTS minor (`x.4`) once it exists.
-- After updating, `debug:container --deprecations` must be clean in `dev` and `test`; commit the regenerated `config/reference.php`.
+- Keep all `symfony/*` constraints and `extra.symfony.require` on the same minor (`8.2.*`); move to a new minor only deliberately and after reading `UPGRADE-8.x.md`. Prefer the LTS minor (`x.4`) once it exists.
+- After updating, `debug:container --deprecations` must be clean in `dev` and `test`; commit the regenerated `config/reference.php` and `config/schema.json`.
 - Flex recipe updates (`composer recipes:update`) go into a separate PR and are tried in a throwaway `git worktree`, never in the main checkout (see Working Rules).
 
 **JavaScript Dependencies (package.json / pnpm-lock.yaml):**
 - Run `CI=true pnpm update --latest` (updates the `package.json` ranges too; `CI=true` avoids TTY prompts).
-- pnpm itself is pinned by `package.json` `packageManager` and run through corepack everywhere (CI, `Dockerfile.pinboard`, `make test`). It may be bumped, majors included, after reading the release notes; keep `pnpm-workspace.yaml` free of unknown keys (pnpm 12 fails on them).
+- pnpm itself is pinned by `package.json` `packageManager` and installed directly in CI, `Dockerfile.pinboard`, and `make test`. It may be bumped, majors included, after reading the release notes; keep `pnpm-workspace.yaml` free of unknown keys (pnpm 12 fails on them).
 - `pnpm-lock.yaml` must remain a single YAML document (`grep -c '^---$' pnpm-lock.yaml` → `0`); do not remove `pmOnFail: ignore` / `minimumReleaseAgeStrict: false` from `pnpm-workspace.yaml` without re-checking the Dependabot issues referenced there.
 - `.nvmrc` follows the current Node.js **Active LTS** major; bump it together with the `node:<major>-alpine` images.
 

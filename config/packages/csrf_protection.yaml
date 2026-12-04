@@ -1,0 +1,4 @@
+# Keep session-based CSRF tokens for login; this app does not cache login pages
+# and must not depend on proxies forwarding Origin or Referer headers.
+framework:
+    csrf_protection: true

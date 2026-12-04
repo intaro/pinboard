@@ -18,20 +18,15 @@ jobs:
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
-    env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
     steps:
       - uses: actions/checkout@v7
 
-      # corepack resolves the exact pnpm version from package.json "packageManager";
-      # it must be enabled before setup-node so the pnpm cache step can call pnpm.
-      - name: Enable corepack
-        run: corepack enable
-
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
+          runtime: node
           node-version-file: .nvmrc
-          cache: pnpm
+          cache: true
+          install: false
 
       # --frozen-lockfile also fails on package.json / pnpm-lock.yaml drift,
       # which gives dependency-bump PRs a real frontend check.

@@ -1,0 +1,8 @@
+{
+    "entrypoints": {
+        "app": {
+            "js": [],
+            "css": []
+        }
+    }
+}

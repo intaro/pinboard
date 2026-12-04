@@ -83,18 +83,19 @@ test-up:
 
 test-deps:
 	${DOCKER_COMPOSE_TEST_PHP} env COMPOSER_HOME=/tmp/composer composer install --no-interaction --prefer-dist --no-scripts
-	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'COREPACK_HOME=/tmp/corepack corepack pnpm install --frozen-lockfile --store-dir=/tmp/pnpm-store'
+	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'npm_config_cache=/tmp/npm-cache npx --yes "$$(node -p '\''require("./package.json").packageManager'\'')" install --frozen-lockfile --store-dir=/tmp/pnpm-store'
 
 test-migrate:
 	${DOCKER_COMPOSE_TEST_PHP} php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
 test-check:
 	${DOCKER_COMPOSE_TEST_PHP} php bin/console lint:twig
-	${DOCKER_COMPOSE_TEST_PHP} vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no
+	# PHP CS Fixer does not yet support PHP 8.6; run it on a supported PHP image.
+	docker run --rm -v "$(CURDIR):/app:ro" -w /app php:8.5-cli-alpine@sha256:b9d7db51a2b83c41420ba04de0b90e6078d4b6440e5cc480fc4dc51b18e0b6db php vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no
 	${DOCKER_COMPOSE_TEST_PHP} env APP_ENV=dev APP_DEBUG=1 php bin/console cache:warmup
 	${DOCKER_COMPOSE_TEST_PHP} vendor/bin/phpstan analyse --no-progress --memory-limit=${PHPSTAN_MEMORY_LIMIT}
 	${DOCKER_COMPOSE_TEST_PHP} vendor/bin/phpunit --no-progress
-	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'COREPACK_HOME=/tmp/corepack corepack pnpm build'
+	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'npm_config_cache=/tmp/npm-cache npx --yes "$$(node -p '\''require("./package.json").packageManager'\'')" build'
 
 test-down:
 	${DOCKER_COMPOSE_TEST} down --remove-orphans
