@@ -37,7 +37,7 @@ class TimerController extends AbstractController
 
         $request = $this->getRequestById($type, $requestId, $date);
         if (!$request) {
-            throw $this->createNotFoundException("Request #$requestId not found.");
+            return $this->render('bundles/TwigBundle/Exception/error404.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND));
         }
 
         $serverName = is_string($request['server_name'] ?? null) ? $request['server_name'] : '';
@@ -54,7 +54,7 @@ class TimerController extends AbstractController
         }
         $request = Utils::parseRequestTags($request);
         if (!is_array($request)) {
-            throw $this->createNotFoundException("Request #$requestId not found.");
+            return $this->render('bundles/TwigBundle/Exception/error404.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND));
         }
 
         $request['timers'] = $this->getTimers($type, $requestId, $date);
