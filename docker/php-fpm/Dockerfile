@@ -21,7 +21,7 @@ RUN apk add --no-cache \
     tzdata=~2026 \
     unzip=~6.0 \
     zip=~3.0 \
- && docker-php-ext-install -j"$(nproc)" pdo_mysql intl xsl
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql intl mbstring xsl
 RUN curl -fsSLO "${SUPERCRONIC_URL}" \
  && echo "${SUPERCRONIC_SHA1SUM}  ${SUPERCRONIC}" | sha1sum -c - \
  && chmod +x "${SUPERCRONIC}" \
