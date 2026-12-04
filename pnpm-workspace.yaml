@@ -18,8 +18,8 @@ minimumReleaseAge: 1440
 # version in the requested range is old enough does pnpm fall back to a newer one.
 minimumReleaseAgeStrict: false
 
-# The pnpm version is pinned by package.json "packageManager" and enforced by
-# corepack (CI, Dockerfile.pinboard, `make test`). With pnpm 12 the default
+# The pnpm version is pinned by package.json "packageManager" and installed
+# directly by CI, Dockerfile.pinboard and `make test`. With pnpm 12 the default
 # (`download`) also writes pnpm's own resolution into a leading YAML document of
 # pnpm-lock.yaml; GitHub's dependency graph reads only that first document, so
 # npm dependencies vanish from it and Dependabot security alerts stop
