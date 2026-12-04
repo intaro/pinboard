@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.2](https://github.com/intaro/pinboard/compare/v2.2.1...v2.2.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update application dependencies and toolchain ([#281](https://github.com/intaro/pinboard/issues/281)) ([e6ebb96](https://github.com/intaro/pinboard/commit/e6ebb962c2692c7caf601ae4c20d664e3cfb3741))
+
 ## [2.2.1](https://github.com/intaro/pinboard/compare/v2.2.0...v2.2.1) (2026-12-04)
 
 
