@@ -147,7 +147,7 @@ COPY --chown=www-data:www-data composer.json composer.lock symfony.lock ./
 COPY --from=node-builder --chown=www-data:www-data /build/public/build ./public/build/
 
 # Symfony var/ must be writable at runtime
-RUN mkdir -p var/cache var/log var/sessions \
+RUN mkdir -p var/cache var/log var/sessions /var/cache/nginx \
  && chown -R www-data:www-data /var/www/pinboard /tmp/nginx /var/cache/nginx /var/log/nginx
 
 # ── Entrypoint: waits for DB, runs migrations, starts supervisord ─────────────
