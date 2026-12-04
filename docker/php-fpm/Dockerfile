@@ -1,10 +1,10 @@
-FROM php:8.6-fpm-alpine@sha256:3892978a38794b348f73d6926fb63e352b5338f8b302cdd2cf0ed968f63b50c5
+FROM php:8.6-fpm-alpine@sha256:31d659619113bbf45ca69dfb04c7220f095c2b814d58ea373204aaa237eeb2a1
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 # Latest release should be periodically revalidated against aptible/supercronic.
-ENV SUPERCRONIC_VERSION=0.2.49
+ENV SUPERCRONIC_VERSION=0.2.52
 ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v${SUPERCRONIC_VERSION}/supercronic-linux-amd64 \
-    SUPERCRONIC_SHA1SUM=e63c11a9726b775a6a11801e81af4f3fb926aa68 \
+    SUPERCRONIC_SHA1SUM=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98 \
     SUPERCRONIC=supercronic-linux-amd64
 
 # Fuzzy pins (=~) hold the feature version but tolerate Alpine -rN security
@@ -34,7 +34,7 @@ RUN if [ "${INSTALL_XDEBUG}" = "true" ]; then \
     fi
 COPY ./docker/php-fpm/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 
-COPY --from=composer:2@sha256:da624c2c705d54e2f5a9bb77a5dc6c7d091711433ebefd7035672e84c2010fee /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 /usr/bin/composer /usr/local/bin/composer
 
 ARG PUID=1000
 ARG PGID=1000

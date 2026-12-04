@@ -1,4 +1,4 @@
-FROM nginx:1.30-alpine@sha256:3bc3836dc0be3b811f238210360bf8e7ca8a2d0effdae46160bf1f3578710051
+FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 
 COPY nginx.conf /etc/nginx/
 COPY default.conf /etc/nginx/conf.d/

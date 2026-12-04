@@ -13,20 +13,18 @@
 ###############################################################################
 # Stage 1 — Frontend: build Webpack Encore assets via pnpm
 ###############################################################################
-FROM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS node-builder
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS node-builder
 
 WORKDIR /build
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-# corepack reads the exact pnpm version from the "packageManager" field in
-# package.json — the single source of truth shared by CI, Docker and dev hosts.
+# Install the exact pnpm version from package.json, shared with CI and dev hosts.
 # Cache mounts keep the pnpm store and registry-metadata cache (used by the
 # minimumReleaseAge supply-chain check) warm across local rebuilds.
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     --mount=type=cache,id=pnpm-cache,target=/root/.cache/pnpm \
-    corepack enable \
+    npm install --global "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1]')" \
  && pnpm install --frozen-lockfile
 
 COPY webpack.config.mjs ./
@@ -38,7 +36,7 @@ RUN pnpm run build
 ###############################################################################
 # Stage 2 — PHP dependencies: composer install (no dev)
 ###############################################################################
-FROM composer:2@sha256:da624c2c705d54e2f5a9bb77a5dc6c7d091711433ebefd7035672e84c2010fee AS composer-builder
+FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer-builder
 
 WORKDIR /build
 
@@ -65,7 +63,7 @@ RUN composer dump-autoload \
 ###############################################################################
 # Stage 3 — Runtime: PHP-FPM + Nginx + Supervisord
 ###############################################################################
-FROM php:8.6-fpm-alpine@sha256:3892978a38794b348f73d6926fb63e352b5338f8b302cdd2cf0ed968f63b50c5 AS runtime
+FROM php:8.6-fpm-alpine@sha256:31d659619113bbf45ca69dfb04c7220f095c2b814d58ea373204aaa237eeb2a1 AS runtime
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 # ── System packages ───────────────────────────────────────────────────────────
@@ -79,7 +77,7 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 # weeks (1.30.6, CVE-2026-93479 and four more, was missing from Alpine 3.24).
 # apk takes the highest version across repositories, so nginx.org wins. The
 # signing key is copied from the digest-pinned official nginx image.
-COPY --from=nginx:1.30-alpine@sha256:3bc3836dc0be3b811f238210360bf8e7ca8a2d0effdae46160bf1f3578710051 \
+COPY --from=nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 \
      /etc/apk/keys/nginx_signing.rsa.pub /etc/apk/keys/nginx_signing.rsa.pub
 RUN apk add --no-cache \
     --repository "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" \
@@ -95,8 +93,8 @@ RUN apk add --no-cache \
  && rm -rf /var/cache/apk/*
 
 # ── Supercronic (production-grade cron runner) ────────────────────────────────
-ENV SUPERCRONIC_VERSION=0.2.49 \
-    SUPERCRONIC_SHA1SUM=e63c11a9726b775a6a11801e81af4f3fb926aa68
+ENV SUPERCRONIC_VERSION=0.2.52 \
+    SUPERCRONIC_SHA1SUM=ceb24d8f00dd413eae87e7ff0b3b10d065acbf98
 RUN curl -fsSL \
     "https://github.com/aptible/supercronic/releases/download/v${SUPERCRONIC_VERSION}/supercronic-linux-amd64" \
     -o /usr/local/bin/supercronic \

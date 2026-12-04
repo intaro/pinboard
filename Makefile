@@ -83,7 +83,7 @@ test-up:
 
 test-deps:
 	${DOCKER_COMPOSE_TEST_PHP} env COMPOSER_HOME=/tmp/composer composer install --no-interaction --prefer-dist --no-scripts
-	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'COREPACK_HOME=/tmp/corepack corepack pnpm install --frozen-lockfile --store-dir=/tmp/pnpm-store'
+	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'npm_config_cache=/tmp/npm-cache npx --yes "$$(node -p '\''require("./package.json").packageManager'\'')" install --frozen-lockfile --store-dir=/tmp/pnpm-store'
 
 test-migrate:
 	${DOCKER_COMPOSE_TEST_PHP} php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
@@ -94,7 +94,7 @@ test-check:
 	${DOCKER_COMPOSE_TEST_PHP} env APP_ENV=dev APP_DEBUG=1 php bin/console cache:warmup
 	${DOCKER_COMPOSE_TEST_PHP} vendor/bin/phpstan analyse --no-progress --memory-limit=${PHPSTAN_MEMORY_LIMIT}
 	${DOCKER_COMPOSE_TEST_PHP} vendor/bin/phpunit --no-progress
-	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'COREPACK_HOME=/tmp/corepack corepack pnpm build'
+	${DOCKER_COMPOSE_TEST_NODE} sh -lc 'npm_config_cache=/tmp/npm-cache npx --yes "$$(node -p '\''require("./package.json").packageManager'\'')" build'
 
 test-down:
 	${DOCKER_COMPOSE_TEST} down --remove-orphans
