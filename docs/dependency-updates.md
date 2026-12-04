@@ -15,7 +15,7 @@ Updates"; this page is the how-to.
 | JS packages | `package.json`, `pnpm-lock.yaml` | — |
 | pnpm | `package.json` → `packageManager` | settings in `pnpm-workspace.yaml` |
 | Node.js | `.nvmrc` (major only) | `node:<major>-alpine` digests in `Dockerfile.pinboard` and `docker/docker-compose.test.yml` |
-| Base images | `Dockerfile.pinboard` (`node`, `composer`, `php`) | `docker/php-fpm/Dockerfile` (`php`, `composer`), `docker/nginx/Dockerfile`, `docker/docker-compose.yml` (`nginx`) |
+| Base images | `Dockerfile.pinboard` (`node`, `composer`, `php`) | `docker/php-fpm/Dockerfile` (`php`, `composer`), `docker/nginx/Dockerfile`, `docker/docker-compose.yml` (`nginx`), `Makefile` (PHP CS Fixer) |
 | Alpine packages | `apk add` fuzzy pins (`=~`) in `Dockerfile.pinboard` | `docker/php-fpm/Dockerfile` |
 | nginx (runtime image) | `nginx=~1.30` from the nginx.org stable repo in `Dockerfile.pinboard` | signing key `COPY --from=nginx:1.30-alpine@sha256:…` (same digest as the dev stack) |
 | Supercronic | `SUPERCRONIC_VERSION` + `SUPERCRONIC_SHA1SUM` in `Dockerfile.pinboard` | `docker/php-fpm/Dockerfile` |
