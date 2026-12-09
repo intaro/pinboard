@@ -49,6 +49,11 @@ class FileUserStorage
             $record['roles'] = ['ROLE_USER'];
         }
 
+        $existing = $users[$identifier] ?? null;
+        if (is_array($existing) && is_string($existing['mcp_generation'] ?? null)) {
+            $record['mcp_generation'] = $existing['mcp_generation'];
+        }
+
         if ($hosts !== null && $hosts !== '') {
             $record['hosts'] = $hosts;
         }
@@ -59,6 +64,68 @@ class FileUserStorage
         $data['secure'] = $secure;
 
         $this->saveRawConfig($data);
+    }
+
+    public function getMcpGeneration(string $identifier): ?string
+    {
+        $users = $this->loadUsers();
+        $row = $users[$identifier] ?? null;
+        if (!is_array($row) || !is_string($row['mcp_generation'] ?? null)) {
+            return null;
+        }
+        $generation = $row['mcp_generation'];
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $generation)) {
+            return null;
+        }
+        foreach ($users as $key => $candidate) {
+            if ($key !== $identifier && is_array($candidate) && ($candidate['mcp_generation'] ?? null) === $generation) {
+                return null;
+            }
+        }
+
+        return $generation;
+    }
+
+    /** Initialize missing MCP identity generations in the existing user file. */
+    public function initializeMcpGenerations(): int
+    {
+        if (!is_file($this->resolvedFilePath)) {
+            throw new \RuntimeException('User file does not exist.');
+        }
+        $data = $this->loadRawConfig();
+        $secure = $data['secure'] ?? null;
+        if (!is_array($secure) || !is_array($secure['users'] ?? null)) {
+            throw new \RuntimeException('User file does not contain a user collection.');
+        }
+        $users = $secure['users'];
+        $seen = [];
+        foreach ($users as $row) {
+            if (!is_array($row)) {
+                throw new \RuntimeException('Invalid user record.');
+            }
+            $generation = $row['mcp_generation'] ?? null;
+            if ($generation === null) {
+                continue;
+            }
+            if (!is_string($generation) || !preg_match('/\A[a-f0-9]{64}\z/', $generation) || isset($seen[$generation])) {
+                throw new \RuntimeException('Invalid or duplicate MCP user generation.');
+            }
+            $seen[$generation] = true;
+        }
+        $count = 0;
+        foreach ($users as $key => $row) {
+            if (!isset($row['mcp_generation'])) {
+                $users[$key]['mcp_generation'] = bin2hex(random_bytes(32));
+                ++$count;
+            }
+        }
+        if ($count > 0) {
+            $secure['users'] = $users;
+            $data['secure'] = $secure;
+            $this->saveRawConfig($data);
+        }
+
+        return $count;
     }
 
     /** @param array<string, mixed> $users */
