@@ -53,3 +53,7 @@ services:
     App\Security\McpCredentialStore:
         arguments:
             $secret: '%env(MCP_CREDENTIAL_SECRET)%'
+
+    App\Security\McpIdentityResolver:
+        arguments:
+            $source: '%app.auth.user_source%'
