@@ -49,3 +49,7 @@ services:
     App\Command\AddUserCommand:
         arguments:
             $userSource: '%app.auth.user_source%'
+
+    App\Security\McpCredentialStore:
+        arguments:
+            $secret: '%env(MCP_CREDENTIAL_SECRET)%'
