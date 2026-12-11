@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        mcp_credential:
+            policy: fixed_window
+            limit: 120
+            interval: '1 minute'
+        mcp_account:
+            policy: fixed_window
+            limit: 300
+            interval: '1 minute'

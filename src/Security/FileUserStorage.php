@@ -49,6 +49,11 @@ class FileUserStorage
             $record['roles'] = ['ROLE_USER'];
         }
 
+        $existing = $users[$identifier] ?? null;
+        if (is_array($existing) && is_string($existing['mcp_generation'] ?? null)) {
+            $record['mcp_generation'] = $existing['mcp_generation'];
+        }
+
         if ($hosts !== null && $hosts !== '') {
             $record['hosts'] = $hosts;
         }
@@ -59,6 +64,83 @@ class FileUserStorage
         $data['secure'] = $secure;
 
         $this->saveRawConfig($data);
+    }
+
+    public function getMcpGeneration(string $identifier): ?string
+    {
+        return self::findMcpGeneration($this->loadUsers(), $identifier);
+    }
+
+    /** @param array<string, mixed> $users */
+    public static function findMcpGeneration(array $users, string $identifier): ?string
+    {
+        $row = $users[$identifier] ?? null;
+        if (!is_array($row) || !is_string($row['mcp_generation'] ?? null)) {
+            return null;
+        }
+        $generation = $row['mcp_generation'];
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $generation)) {
+            return null;
+        }
+        foreach ($users as $key => $candidate) {
+            if ($key !== $identifier && is_array($candidate) && ($candidate['mcp_generation'] ?? null) === $generation) {
+                return null;
+            }
+        }
+
+        return $generation;
+    }
+
+    /** Initialize missing MCP identity generations in the existing user file. */
+    public function initializeMcpGenerations(): int
+    {
+        if (!is_file($this->resolvedFilePath)) {
+            throw new \RuntimeException('User file does not exist.');
+        }
+        if (is_link($this->resolvedFilePath)) {
+            throw new \RuntimeException('Initialize MCP identities on the real user file, not a symbolic link.');
+        }
+        $original = file_get_contents($this->resolvedFilePath);
+        if ($original === false) {
+            throw new \RuntimeException('Cannot read user file.');
+        }
+        if (preg_match('/(^|\s)#/m', $original)) {
+            throw new \RuntimeException('The user file may contain comments. Add MCP generations manually to preserve them.');
+        }
+        $data = self::asStringKeyedArray(Yaml::parse($original));
+        $secure = $data['secure'] ?? null;
+        if (!is_array($secure) || !is_array($secure['users'] ?? null)) {
+            throw new \RuntimeException('User file does not contain a user collection.');
+        }
+        $users = $secure['users'];
+        $seen = [];
+        foreach ($users as $row) {
+            if (!is_array($row)) {
+                throw new \RuntimeException('Invalid user record.');
+            }
+            $generation = $row['mcp_generation'] ?? null;
+            if ($generation === null) {
+                continue;
+            }
+            if (!is_string($generation) || !preg_match('/\A[a-f0-9]{64}\z/', $generation) || isset($seen[$generation])) {
+                throw new \RuntimeException('Invalid or duplicate MCP user generation.');
+            }
+            $seen[$generation] = true;
+        }
+        $count = 0;
+        foreach ($users as $key => $row) {
+            if (!isset($row['mcp_generation'])) {
+                $users[$key]['mcp_generation'] = bin2hex(random_bytes(32));
+                ++$count;
+            }
+        }
+        if ($count > 0) {
+            $secure['users'] = $users;
+            $data['secure'] = $secure;
+            $this->saveInitializedConfig($data, $original);
+        }
+
+        return $count;
     }
 
     /** @param array<string, mixed> $users */
@@ -109,6 +191,42 @@ class FileUserStorage
         $yaml = Yaml::dump($data, 6, 4);
         if (@file_put_contents($this->resolvedFilePath, $yaml) === false) {
             throw new \RuntimeException(\sprintf('Failed to write users file "%s".', $this->resolvedFilePath));
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function saveInitializedConfig(array $data, string $original): void
+    {
+        $stat = stat($this->resolvedFilePath);
+        if ($stat === false || $stat['nlink'] !== 1) {
+            throw new \RuntimeException('Cannot safely replace the user file.');
+        }
+        $temporary = tempnam(dirname($this->resolvedFilePath), '.pinboard-users-');
+        if ($temporary === false) {
+            throw new \RuntimeException('Cannot create a temporary user file.');
+        }
+        try {
+            $yaml = Yaml::dump($data, 6, 4);
+            if (file_put_contents($temporary, $yaml, LOCK_EX) !== strlen($yaml)
+                || !chmod($temporary, $stat['mode'] & 0777)) {
+                throw new \RuntimeException('Cannot write a complete temporary user file.');
+            }
+            $temporaryStat = stat($temporary);
+            if ($temporaryStat === false
+                || ($temporaryStat['uid'] !== $stat['uid'] && !chown($temporary, $stat['uid']))
+                || ($temporaryStat['gid'] !== $stat['gid'] && !chgrp($temporary, $stat['gid']))) {
+                throw new \RuntimeException('Cannot preserve the user file owner and group.');
+            }
+            if (file_get_contents($this->resolvedFilePath) !== $original) {
+                throw new \RuntimeException('User file changed during initialization; retry.');
+            }
+            if (!rename($temporary, $this->resolvedFilePath)) {
+                throw new \RuntimeException('Cannot replace user file. Update the configuration on its source filesystem.');
+            }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
         }
     }
 

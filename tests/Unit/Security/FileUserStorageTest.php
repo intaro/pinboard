@@ -67,6 +67,57 @@ final class FileUserStorageTest extends TestCase
         );
     }
 
+    public function testMcpGenerationSurvivesUserUpdatesAndChangesAfterReplacement(): void
+    {
+        $storage = new FileUserStorage($this->projectDir, 'config/users.yaml');
+        $storage->upsertUser('user', 'password');
+        self::assertSame(1, $storage->initializeMcpGenerations());
+        $original = $storage->loadUsers()['user'] ?? null;
+        self::assertIsArray($original);
+        $original = $original['mcp_generation'];
+        self::assertSame(0, $storage->initializeMcpGenerations());
+        $storage->upsertUser('user', 'new-password');
+        $updated = $storage->loadUsers()['user'] ?? null;
+        self::assertIsArray($updated);
+        self::assertSame($original, $updated['mcp_generation']);
+        $storage->replaceUsers([]);
+        $storage->upsertUser('user', 'password');
+        self::assertSame(1, $storage->initializeMcpGenerations());
+        $replacement = $storage->loadUsers()['user'] ?? null;
+        self::assertIsArray($replacement);
+        self::assertNotSame($original, $replacement['mcp_generation']);
+    }
+
+    public function testDuplicateMcpGenerationsAreRejected(): void
+    {
+        $storage = new FileUserStorage($this->projectDir, 'config/users.yaml');
+        $generation = str_repeat('a', 64);
+        $storage->replaceUsers([
+            'a' => ['password' => 'x', 'mcp_generation' => $generation],
+            'b' => ['password' => 'x', 'mcp_generation' => $generation],
+        ]);
+        self::assertNull($storage->getMcpGeneration('a'));
+        $this->expectException(\RuntimeException::class);
+        $storage->initializeMcpGenerations();
+    }
+
+    public function testMcpInitializationPreservesCommentedUserFile(): void
+    {
+        $path = $this->projectDir . '/users.yaml';
+        $original = "# Owner's configuration\nsecure:\n    users:\n        user:\n            password: hash\n";
+        file_put_contents($path, $original);
+        $storage = new FileUserStorage($this->projectDir, 'users.yaml');
+
+        try {
+            $storage->initializeMcpGenerations();
+            self::fail('Expected initialization to reject a commented file.');
+        } catch (\RuntimeException $exception) {
+            self::assertStringContainsString('comments', $exception->getMessage());
+        }
+
+        self::assertSame($original, file_get_contents($path));
+    }
+
     private function removeDirectory(string $directory): void
     {
         if (!is_dir($directory)) {

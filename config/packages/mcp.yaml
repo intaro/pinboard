@@ -1,0 +1,8 @@
+mcp:
+    servers:
+        pinboard:
+            name: Pinboard
+            registry: ['App\Mcp\']
+            http:
+                path: /mcp
+                allowed_hosts: '%env(csv:MCP_ALLOWED_HOSTS)%'

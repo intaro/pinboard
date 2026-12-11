@@ -18,6 +18,13 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        mcp:
+            pattern: ^/mcp(?:/|$)
+            stateless: true
+            provider: app_user_provider
+            custom_authenticators:
+                - App\Security\McpAuthenticator
+            entry_point: App\Security\McpAuthenticator
         main:
             lazy: true
             provider: app_user_provider

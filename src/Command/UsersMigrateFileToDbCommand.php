@@ -7,6 +7,7 @@ namespace App\Command;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\FileUserStorage;
+use App\Security\McpAuthorizationEpoch;
 use App\Utils\Utils;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,7 +21,8 @@ class UsersMigrateFileToDbCommand extends Command
     public function __construct(
         private readonly FileUserStorage $fileUserStorage,
         private readonly UserRepository $userRepository,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly McpAuthorizationEpoch $mcpAuthorizationEpoch
     ) {
         parent::__construct();
     }
@@ -34,6 +36,7 @@ class UsersMigrateFileToDbCommand extends Command
             return Command::SUCCESS;
         }
 
+        $this->mcpAuthorizationEpoch->rotateIfInitialized();
         $created = 0;
         $updated = 0;
 

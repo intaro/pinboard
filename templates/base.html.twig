@@ -24,6 +24,7 @@
                         {{ app.user.userIdentifier }}
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        {% if mcp_enabled %}<li><a class="dropdown-item" href="{{ path('mcp_credentials') }}">MCP credentials</a></li>{% endif %}
                         <li>
                             <a class="dropdown-item" href="{{ path('app_logout') }}">Sign out</a>
                         </li>

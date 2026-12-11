@@ -85,7 +85,8 @@ class SwitchableUserProvider implements UserProviderInterface, PasswordUpgraderI
             $storageKey,
             $row['password'],
             array_values(array_map(static fn (mixed $role): string => is_string($role) ? $role : '', $roles)),
-            $hosts
+            $hosts,
+            FileUserStorage::findMcpGeneration($users, $storageKey)
         );
     }
 

@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Repository\UserRepository;
 use App\Security\FileUserStorage;
+use App\Security\McpAuthorizationEpoch;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -16,7 +17,8 @@ class UsersMigrateDbToFileCommand extends Command
 {
     public function __construct(
         private readonly UserRepository $userRepository,
-        private readonly FileUserStorage $fileUserStorage
+        private readonly FileUserStorage $fileUserStorage,
+        private readonly McpAuthorizationEpoch $mcpAuthorizationEpoch
     ) {
         parent::__construct();
     }
@@ -40,6 +42,7 @@ class UsersMigrateDbToFileCommand extends Command
             $users[$dbUser->getUserIdentifier()] = $record;
         }
 
+        $this->mcpAuthorizationEpoch->rotateIfInitialized();
         $this->fileUserStorage->replaceUsers($users);
 
         $output->writeln(sprintf('<info>Migration completed: exported=%d to %s</info>', count($users), $this->fileUserStorage->getFilePath()));
