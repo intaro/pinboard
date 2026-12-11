@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Security\McpCredentialManager;
+use App\Security\McpIdentityUnavailableException;
+use App\Security\McpTransportSecurity;
 use App\Utils\Utils;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,19 +21,34 @@ final class McpCredentialsController extends AbstractController
     public function __construct(
         private readonly McpCredentialManager $manager,
         private readonly Connection $connection,
+        private readonly bool $enabled,
     ) {
     }
 
     #[Route('/profile/mcp', name: 'mcp_credentials', methods: ['GET', 'POST'])]
     public function index(Request $request): Response
     {
+        if (!$this->enabled || !McpTransportSecurity::isAllowed($request)) {
+            throw $this->createNotFoundException();
+        }
         $user = $this->getUser();
         if ($user === null) {
             throw $this->createAccessDeniedException();
         }
         $secret = null;
         $error = null;
+        $canManage = true;
+        try {
+            $credentials = $this->manager->list($user);
+        } catch (McpIdentityUnavailableException $exception) {
+            $credentials = [];
+            $canManage = false;
+            $error = $exception->getMessage();
+        }
         if ($request->isMethod('POST')) {
+            if (!$canManage) {
+                throw $this->createAccessDeniedException();
+            }
             $token = $request->request->get('_token');
             if (!is_string($token) || !$this->isCsrfTokenValid('mcp_credentials', $token)) {
                 throw $this->createAccessDeniedException();
@@ -56,8 +73,20 @@ final class McpCredentialsController extends AbstractController
                     }
                     $sites[] = $site;
                 }
+                $additional = $request->request->get('additional_sites');
+                if (is_string($additional) && strlen($additional) <= 8192) {
+                    foreach (preg_split('/\R/', $additional) ?: [] as $site) {
+                        $site = trim($site);
+                        if ($site !== '') {
+                            $sites[] = $site;
+                        }
+                    }
+                } elseif ($additional !== null) {
+                    throw $this->createAccessDeniedException();
+                }
                 try {
                     $secret = $this->manager->issue($user, is_string($label) ? $label : '', $sites);
+                    $credentials = $this->manager->list($user);
                 } catch (\InvalidArgumentException|\LogicException $exception) {
                     $error = $exception->getMessage();
                 }
@@ -73,9 +102,11 @@ final class McpCredentialsController extends AbstractController
         $response = $this->render('security/mcp_credentials.html.twig', [
             'menu' => [],
             'sites' => $sites,
-            'credentials' => $this->manager->list($user),
+            'credentials' => $credentials,
+            'can_manage' => $canManage,
             'secret' => $secret,
             'error' => $error,
+            'endpoint' => $this->generateUrl('_mcp_endpoint_pinboard', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
 

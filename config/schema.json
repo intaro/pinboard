@@ -2649,7 +2649,7 @@
                         "$ref": "#/$defs/types/variable"
                     },
                     "lock": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/lock"
                     },
                     "semaphore": {
                         "$ref": "#/$defs/types/variable"
@@ -2670,7 +2670,7 @@
                         "$ref": "#/$defs/types/variable"
                     },
                     "rate_limiter": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/rate_limiter"
                     },
                     "uid": {
                         "$ref": "#/$defs/nodes/uid"
@@ -3003,6 +3003,73 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "lock": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "resources": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/variable",
+                                            "description": "Each store is a DSN, a store keyword, the id of a service holding a connection, or an array with a \"service_id\" key and an \"advisory\" key."
+                                        }
+                                    },
+                                    {
+                                        "type": [
+                                            "string"
+                                        ]
+                                    }
+                                ],
+                                "description": "Defaults to a \"default\" resource using the semaphore store when it is supported, the flock store otherwise."
+                            }
+                        },
+                        "patternProperties": {
+                            "^resource$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/types/variable",
+                            "description": "Each store is a DSN, a store keyword, the id of a service holding a connection, or an array with a \"service_id\" key and an \"advisory\" key."
+                        },
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            }
+                        },
+                        "propertyNames": {
+                            "not": {
+                                "enum": [
+                                    "resources",
+                                    "resource"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "type": [
+                            "string",
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "resources": []
+                }
             },
             "mailer": {
                 "anyOf": [
@@ -5087,6 +5154,305 @@
                     "with_constructor_extractor": true
                 },
                 "description": "Property info configuration"
+            },
+            "rate_limiter": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "builder": {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "lock_factory": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "auto",
+                                        "description": "The service ID of the lock factory to use with the RateLimiterBuilder."
+                                    },
+                                    "cache_pool": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "cache.rate_limiter",
+                                        "description": "The cache pool to use with RateLimiterBuilder."
+                                    },
+                                    "storage_service": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": null,
+                                        "description": "The service ID of a custom storage implementation, this precedes any configured \"cache_pool\"."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "lock_factory": "auto",
+                                    "cache_pool": "cache.rate_limiter",
+                                    "storage_service": null
+                                },
+                                "description": "Configuration for the RateLimiterBuilder service."
+                            },
+                            "limiters": {
+                                "$ref": "#/$defs/types/object_null",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null",
+                                    "properties": {
+                                        "lock_factory": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": "auto",
+                                            "description": "The service ID of the lock factory used by this limiter (or null to disable locking)."
+                                        },
+                                        "cache_pool": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": "cache.rate_limiter",
+                                            "description": "The cache pool to use for storing the current limiter state."
+                                        },
+                                        "storage_service": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "The service ID of a custom storage implementation, this precedes any configured \"cache_pool\"."
+                                        },
+                                        "policy": {
+                                            "anyOf": [
+                                                {
+                                                    "enum": [
+                                                        "fixed_window",
+                                                        "token_bucket",
+                                                        "sliding_window",
+                                                        "compound",
+                                                        "no_limit"
+                                                    ]
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/param"
+                                                }
+                                            ],
+                                            "description": "The algorithm to be used by this limiter."
+                                        },
+                                        "limiters": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/object_null",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/object_null",
+                                                        "properties": {
+                                                            "key": {
+                                                                "$ref": "#/$defs/types/scalar",
+                                                                "default": null,
+                                                                "description": "The key to pass to this limiter, instead of the one passed to the compound limiter's create() method."
+                                                            }
+                                                        },
+                                                        "additionalProperties": false
+                                                    }
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "The limiters to use when using the \"compound\" policy."
+                                        },
+                                        "limit": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "description": "The maximum allowed hits in a fixed interval or burst."
+                                        },
+                                        "interval": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "description": "Configures the fixed interval if \"policy\" is set to \"fixed_window\" or \"sliding_window\". The value must be a number followed by \"second\", \"minute\", \"hour\", \"day\", \"week\" or \"month\" (or their plural equivalent)."
+                                        },
+                                        "rate": {
+                                            "$ref": "#/$defs/types/object_null",
+                                            "properties": {
+                                                "interval": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "description": "Configures the rate interval. The value must be a number followed by \"second\", \"minute\", \"hour\", \"day\", \"week\" or \"month\" (or their plural equivalent)."
+                                                },
+                                                "amount": {
+                                                    "$ref": "#/$defs/types/integer",
+                                                    "default": 1,
+                                                    "description": "Amount of tokens to add each interval."
+                                                }
+                                            },
+                                            "additionalProperties": false,
+                                            "description": "Configures the fill rate if \"policy\" is set to \"token_bucket\"."
+                                        },
+                                        "anchor_at": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "Aligns the \"fixed_window\" policy to a calendar (e.g. \"2024-01-05 00:00:00 UTC\" combined with `interval: 1 month` resets the counter on the 5th of each month). UTC if not specified."
+                                        }
+                                    },
+                                    "patternProperties": {
+                                        "^limiter$": {
+                                            "$ref": "#/$defs/types/variable"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        "patternProperties": {
+                            "^limiter$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/types/object_null",
+                            "properties": {
+                                "lock_factory": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": "auto",
+                                    "description": "The service ID of the lock factory used by this limiter (or null to disable locking)."
+                                },
+                                "cache_pool": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": "cache.rate_limiter",
+                                    "description": "The cache pool to use for storing the current limiter state."
+                                },
+                                "storage_service": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": null,
+                                    "description": "The service ID of a custom storage implementation, this precedes any configured \"cache_pool\"."
+                                },
+                                "policy": {
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "fixed_window",
+                                                "token_bucket",
+                                                "sliding_window",
+                                                "compound",
+                                                "no_limit"
+                                            ]
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/param"
+                                        }
+                                    ],
+                                    "description": "The algorithm to be used by this limiter."
+                                },
+                                "limiters": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object_null",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/object_null",
+                                                "properties": {
+                                                    "key": {
+                                                        "$ref": "#/$defs/types/scalar",
+                                                        "default": null,
+                                                        "description": "The key to pass to this limiter, instead of the one passed to the compound limiter's create() method."
+                                                    }
+                                                },
+                                                "additionalProperties": false
+                                            }
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ],
+                                    "description": "The limiters to use when using the \"compound\" policy."
+                                },
+                                "limit": {
+                                    "$ref": "#/$defs/types/integer",
+                                    "description": "The maximum allowed hits in a fixed interval or burst."
+                                },
+                                "interval": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "description": "Configures the fixed interval if \"policy\" is set to \"fixed_window\" or \"sliding_window\". The value must be a number followed by \"second\", \"minute\", \"hour\", \"day\", \"week\" or \"month\" (or their plural equivalent)."
+                                },
+                                "rate": {
+                                    "$ref": "#/$defs/types/object_null",
+                                    "properties": {
+                                        "interval": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "description": "Configures the rate interval. The value must be a number followed by \"second\", \"minute\", \"hour\", \"day\", \"week\" or \"month\" (or their plural equivalent)."
+                                        },
+                                        "amount": {
+                                            "$ref": "#/$defs/types/integer",
+                                            "default": 1,
+                                            "description": "Amount of tokens to add each interval."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "description": "Configures the fill rate if \"policy\" is set to \"token_bucket\"."
+                                },
+                                "anchor_at": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": null,
+                                    "description": "Aligns the \"fixed_window\" policy to a calendar (e.g. \"2024-01-05 00:00:00 UTC\" combined with `interval: 1 month` resets the counter on the 5th of each month). UTC if not specified."
+                                }
+                            },
+                            "patternProperties": {
+                                "^limiter$": {
+                                    "$ref": "#/$defs/types/variable"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "builder": {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "lock_factory": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "auto",
+                                        "description": "The service ID of the lock factory to use with the RateLimiterBuilder."
+                                    },
+                                    "cache_pool": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "cache.rate_limiter",
+                                        "description": "The cache pool to use with RateLimiterBuilder."
+                                    },
+                                    "storage_service": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": null,
+                                        "description": "The service ID of a custom storage implementation, this precedes any configured \"cache_pool\"."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "lock_factory": "auto",
+                                    "cache_pool": "cache.rate_limiter",
+                                    "storage_service": null
+                                },
+                                "description": "Configuration for the RateLimiterBuilder service."
+                            }
+                        },
+                        "propertyNames": {
+                            "not": {
+                                "enum": [
+                                    "limiters",
+                                    "limiter"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "builder": {
+                        "lock_factory": "auto",
+                        "cache_pool": "cache.rate_limiter",
+                        "storage_service": null
+                    },
+                    "limiters": []
+                }
             },
             "router": {
                 "anyOf": [
@@ -9246,6 +9612,9 @@
         "framework": {
             "$ref": "#/$defs/nodes/framework"
         },
+        "lock": {
+            "$ref": "#/$defs/nodes/lock"
+        },
         "mailer": {
             "$ref": "#/$defs/nodes/mailer"
         },
@@ -9260,6 +9629,9 @@
         },
         "property_info": {
             "$ref": "#/$defs/nodes/property_info"
+        },
+        "rate_limiter": {
+            "$ref": "#/$defs/nodes/rate_limiter"
         },
         "router": {
             "$ref": "#/$defs/nodes/router"
@@ -9304,6 +9676,9 @@
                     "$ref": "#/$defs/nodes/framework"
                 },
                 "imports": true,
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
@@ -9322,6 +9697,9 @@
                 },
                 "property_info": {
                     "$ref": "#/$defs/nodes/property_info"
+                },
+                "rate_limiter": {
+                    "$ref": "#/$defs/nodes/rate_limiter"
                 },
                 "router": {
                     "$ref": "#/$defs/nodes/router"
@@ -9370,6 +9748,9 @@
                     "$ref": "#/$defs/nodes/framework"
                 },
                 "imports": true,
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
@@ -9385,6 +9766,9 @@
                 },
                 "property_info": {
                     "$ref": "#/$defs/nodes/property_info"
+                },
+                "rate_limiter": {
+                    "$ref": "#/$defs/nodes/rate_limiter"
                 },
                 "router": {
                     "$ref": "#/$defs/nodes/router"
@@ -9434,6 +9818,9 @@
                 "framework": {
                     "$ref": "#/$defs/nodes/framework"
                 },
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
@@ -9448,6 +9835,9 @@
                 },
                 "property_info": {
                     "$ref": "#/$defs/nodes/property_info"
+                },
+                "rate_limiter": {
+                    "$ref": "#/$defs/nodes/rate_limiter"
                 },
                 "router": {
                     "$ref": "#/$defs/nodes/router"

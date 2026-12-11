@@ -662,7 +662,7 @@ class AggregateCommand extends Command
         ';
             $db->executeStatement($sql);
 
-            $maxReqId = $db->fetchOne('SELECT max(id) FROM ipm_req_time_details');
+            $maxReqId = $db->fetchOne('SELECT COALESCE(max(id), 0) FROM ipm_req_time_details');
 
             $sql = '';
             foreach ($servers as $server) {
@@ -679,9 +679,9 @@ class AggregateCommand extends Command
                 }
                 $sql .= '
                 INSERT INTO ipm_req_time_details
-                    (request_id, server_name, hostname, script_name, req_time, mem_peak_usage, tags, tags_cnt, timers_cnt, created_at)
+                    (request_id, server_name, hostname, script_name, req_time, mem_peak_usage, tags, tags_cnt, timers_cnt, created_at, snapshot_generation, snapshot_instance)
                 SELECT
-                    request_id, server_name, hostname, script_name, req_time, mem_peak_usage, tags, tags_cnt, timers_cnt, created_at
+                    request_id, server_name, hostname, script_name, req_time, mem_peak_usage, tags, tags_cnt, timers_cnt, created_at, snapshot_generation, snapshot_instance
                 FROM
                     (
                         SELECT
@@ -695,12 +695,14 @@ class AggregateCommand extends Command
                             r.tags_cnt,
                             r.timers_cnt,
                             FROM_UNIXTIME(r.timestamp) AS created_at,
+                            r.generation AS snapshot_generation,
+                            r.instance AS snapshot_instance,
                             ROW_NUMBER() OVER (
                                 PARTITION BY r.server_name, r.hostname, r.script_name
                                 ORDER BY r.req_time DESC, r.timestamp DESC, r.id DESC
                             ) AS rn
                         FROM
-                            request r
+                            mcp_request r
                         WHERE
                             r.server_name = "' . $serverNameEsc . '" AND r.hostname = "' . $hostNameEsc . '" AND r.req_time > ' . $maxReqTime . '
                     ) ranked_request
@@ -717,7 +719,7 @@ class AggregateCommand extends Command
 
                 $sql = '
                 SELECT
-                    request_id
+                    id, request_id, snapshot_generation, snapshot_instance, server_name, hostname, created_at
                 FROM
                     ipm_req_time_details
                 WHERE
@@ -729,6 +731,27 @@ class AggregateCommand extends Command
                 $ids = [];
                 foreach ($data as $item) {
                     $reqId = $item['request_id'];
+                    $snapshotId = $item['id'];
+                    $generation = $item['snapshot_generation'];
+                    $instance = $item['snapshot_instance'];
+                    $serverName = $item['server_name'];
+                    $hostName = $item['hostname'];
+                    $createdAt = $item['created_at'];
+                    if ((is_int($snapshotId) || is_string($snapshotId))
+                        && (is_int($reqId) || is_string($reqId))
+                        && (is_int($generation) || is_string($generation))
+                        && is_string($instance) && $instance !== ''
+                        && is_string($serverName) && is_string($hostName) && is_string($createdAt)) {
+                        $db->executeStatement(
+                            'INSERT IGNORE INTO ipm_timer (snapshot_id, snapshot_tag_id, snapshot_tag_count, snapshot_ru_utime, snapshot_ru_stime, timer_id, request_id, hit_count, value, tag_name, tag_value, created_at)
+                             SELECT ?, tag_id, tag_count, ru_utime, ru_stime, timer_id, request_id, hit_count, timer_value, tag_name, value, ?
+                             FROM mcp_timertag
+                             WHERE request_id = ? AND generation = ? AND instance = ?
+                                 AND BINARY server_name = BINARY ? AND BINARY hostname = BINARY ?',
+                            [$snapshotId, $createdAt, $reqId, $generation, $instance, $serverName, $hostName]
+                        );
+                        continue;
+                    }
                     if (is_int($reqId)) {
                         $ids[] = (string) $reqId;
                     } elseif (is_string($reqId) && $reqId !== '') {

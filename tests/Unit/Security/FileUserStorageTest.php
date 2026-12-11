@@ -101,6 +101,23 @@ final class FileUserStorageTest extends TestCase
         $storage->initializeMcpGenerations();
     }
 
+    public function testMcpInitializationPreservesCommentedUserFile(): void
+    {
+        $path = $this->projectDir . '/users.yaml';
+        $original = "# Owner's configuration\nsecure:\n    users:\n        user:\n            password: hash\n";
+        file_put_contents($path, $original);
+        $storage = new FileUserStorage($this->projectDir, 'users.yaml');
+
+        try {
+            $storage->initializeMcpGenerations();
+            self::fail('Expected initialization to reject a commented file.');
+        } catch (\RuntimeException $exception) {
+            self::assertStringContainsString('comments', $exception->getMessage());
+        }
+
+        self::assertSame($original, file_get_contents($path));
+    }
+
     private function removeDirectory(string $directory): void
     {
         if (!is_dir($directory)) {

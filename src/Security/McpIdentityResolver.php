@@ -7,19 +7,21 @@ namespace App\Security;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Utils\Utils;
-use Doctrine\DBAL\Connection;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 final class McpIdentityResolver
 {
+    private readonly string $source;
+
     public function __construct(
         private readonly McpCredentialStore $credentials,
         private readonly SwitchableUserProvider $provider,
         private readonly UserRepository $users,
-        private readonly FileUserStorage $fileUsers,
-        private readonly Connection $connection,
-        private readonly string $source,
+        private readonly McpAuthorizationEpoch $authorizationEpoch,
+        string $source,
     ) {
+        $source = strtolower(trim($source));
+        $this->source = in_array($source, ['file', 'db'], true) ? $source : 'file';
     }
 
     public function resolve(string $token): ?McpIdentity
@@ -27,11 +29,11 @@ final class McpIdentityResolver
         $row = $this->credentials->findValid($token);
         if ($row === null || !is_string($row['id'] ?? null) || !is_string($row['owner_id'] ?? null)
             || !is_string($row['owner_generation'] ?? null) || !is_string($row['authorization_epoch'] ?? null)
-            || !is_string($row['allowed_sites'] ?? null) || ($row['owner_source'] ?? null) !== $this->source) {
+            || !is_string($row['allowed_sites'] ?? null)) {
             return null;
         }
-        $epoch = $this->connection->fetchOne('SELECT epoch FROM mcp_authorization_epoch WHERE id = 1');
-        if (!is_string($epoch) || !hash_equals($epoch, $row['authorization_epoch'])) {
+        $epoch = $this->authorizationEpoch->synchronizeSource($this->source);
+        if (($row['owner_source'] ?? null) !== $this->source || !hash_equals($epoch, $row['authorization_epoch'])) {
             return null;
         }
         if ($this->source === 'db') {
@@ -42,11 +44,7 @@ final class McpIdentityResolver
             if (!$user instanceof User || $row['owner_generation'] !== $row['owner_id']) {
                 return null;
             }
-        } elseif ($this->source === 'file') {
-            $generation = $this->fileUsers->getMcpGeneration($row['owner_id']);
-            if ($generation === null || !hash_equals($generation, $row['owner_generation'])) {
-                return null;
-            }
+        } else {
             try {
                 $user = $this->provider->loadUserByIdentifier($row['owner_id']);
             } catch (UserNotFoundException) {
@@ -55,8 +53,10 @@ final class McpIdentityResolver
             if (!$user instanceof FileUser || $user->getUserIdentifier() !== $row['owner_id']) {
                 return null;
             }
-        } else {
-            return null;
+            $generation = $user->getMcpGeneration();
+            if ($generation === null || !hash_equals($generation, $row['owner_generation'])) {
+                return null;
+            }
         }
         try {
             $rawSites = json_decode($row['allowed_sites'], true, 32, JSON_THROW_ON_ERROR);

@@ -208,3 +208,7 @@ See [docs/deployment.md](docs/deployment.md) for the full upgrade guide.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## AI agent integration
+
+See [Pinboard MCP](docs/mcp.md) for setup, access control and performance measurement workflows.

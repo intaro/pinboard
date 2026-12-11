@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Security;
 
 use App\Repository\UserRepository;
 use App\Security\FileUserStorage;
+use App\Security\McpAuthorizationEpoch;
 use App\Security\McpCredentialStore;
 use App\Security\McpIdentityResolver;
 use App\Security\SwitchableUserProvider;
@@ -44,8 +45,7 @@ final class McpIdentityResolverTest extends TestCase
                 new McpCredentialStore($connection, $secret),
                 new SwitchableUserProvider($users, $storage, 'file'),
                 $users,
-                $storage,
-                $connection,
+                new McpAuthorizationEpoch($connection),
                 'file',
             );
             $identity = $resolver->resolve($token);

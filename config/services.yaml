@@ -61,3 +61,30 @@ services:
     App\Security\McpCredentialManager:
         arguments:
             $source: '%app.auth.user_source%'
+
+    App\Security\McpAuthenticator:
+        arguments:
+            $enabled: '%env(bool:APP_MCP_ENABLED)%'
+            $credentialLimiter: '@limiter.mcp_credential'
+            $accountLimiter: '@limiter.mcp_account'
+
+    App\Controller\McpCredentialsController:
+        arguments:
+            $enabled: '%env(bool:APP_MCP_ENABLED)%'
+
+    App\Mcp\RequestReference:
+        arguments:
+            $secret: '%env(MCP_CREDENTIAL_SECRET)%'
+
+    App\Security\McpLogProcessor:
+        tags:
+            - { name: monolog.processor, channel: mcp }
+            - { name: monolog.processor, channel: doctrine }
+
+    App\EventListener\McpProfilerListener:
+        arguments:
+            $profiler: '@?profiler'
+
+    App\Security\FileUserRefreshListener:
+        tags:
+            - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\CheckRefreshedUserEvent, dispatcher: security.event_dispatcher.main }

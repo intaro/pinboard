@@ -56,11 +56,11 @@ final class McpCredentialStore
         return $row;
     }
 
-    public function revoke(string $id, string $source, string $ownerId): void
+    public function revoke(string $id, string $source, string $ownerId, string $generation): void
     {
         $this->connection->executeStatement(
-            'UPDATE mcp_credential SET revoked_at = ? WHERE id = ? AND owner_source = ? AND owner_id = ? AND revoked_at IS NULL',
-            [gmdate('Y-m-d H:i:s'), $id, $source, $ownerId]
+            'UPDATE mcp_credential SET revoked_at = ? WHERE id = ? AND owner_source = ? AND owner_id = ? AND owner_generation = ? AND revoked_at IS NULL',
+            [gmdate('Y-m-d H:i:s'), $id, $source, $ownerId, $generation]
         );
     }
 

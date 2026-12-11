@@ -9,6 +9,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 class FileUser implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    private ?string $mcpGeneration = null;
     /**
      * @param non-empty-string $identifier
      * @param list<string> $roles
@@ -17,8 +18,10 @@ class FileUser implements UserInterface, PasswordAuthenticatedUserInterface
         private readonly string $identifier,
         private string $password,
         private array $roles = ['ROLE_USER'],
-        private ?string $hosts = null
+        private ?string $hosts = null,
+        ?string $mcpGeneration = null
     ) {
+        $this->mcpGeneration = $mcpGeneration;
     }
 
     /** @return non-empty-string */
@@ -55,6 +58,11 @@ class FileUser implements UserInterface, PasswordAuthenticatedUserInterface
     public function getHosts(): ?string
     {
         return $this->hosts;
+    }
+
+    public function getMcpGeneration(): ?string
+    {
+        return $this->mcpGeneration;
     }
 
     public function eraseCredentials(): void

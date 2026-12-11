@@ -11,12 +11,17 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class McpCredentialManager
 {
+    private readonly string $source;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly McpCredentialStore $credentials,
         private readonly FileUserStorage $fileUsers,
-        private readonly string $source,
+        private readonly McpAuthorizationEpoch $authorizationEpoch,
+        string $source,
     ) {
+        $source = strtolower(trim($source));
+        $this->source = in_array($source, ['file', 'db'], true) ? $source : 'file';
     }
 
     /** @param list<string> $sites */
@@ -28,24 +33,21 @@ final class McpCredentialManager
             throw new \InvalidArgumentException('Enter a label and select up to 100 sites.');
         }
         foreach ($sites as $site) {
-            if ($site === '' || !Utils::userCanAccessServer($user, $site)) {
+            if ($site === '' || strlen($site) > 64 || preg_match('/[\x00-\x1f\x7f]/', $site)
+                || !Utils::userCanAccessServer($user, $site)) {
                 throw new \InvalidArgumentException('One or more sites are not accessible.');
             }
         }
         $sites = array_values(array_unique($sites));
         $this->connection->beginTransaction();
         try {
-            $this->connection->executeStatement('INSERT IGNORE INTO mcp_authorization_epoch (id, epoch) VALUES (1, ?)', [bin2hex(random_bytes(32))]);
-            $epoch = $this->connection->fetchOne('SELECT epoch FROM mcp_authorization_epoch WHERE id = 1 FOR UPDATE');
-            if (!is_string($epoch)) {
-                throw new \RuntimeException('MCP authorization is unavailable.');
-            }
+            $epoch = $this->authorizationEpoch->synchronizeSource($this->source);
             $active = $this->connection->fetchOne(
-                'SELECT COUNT(*) FROM mcp_credential WHERE owner_source = ? AND owner_id = ? AND revoked_at IS NULL AND expires_at > ?',
-                [$this->source, $ownerId, gmdate('Y-m-d H:i:s')]
+                'SELECT COUNT(*) FROM mcp_credential WHERE owner_source = ? AND owner_id = ? AND owner_generation = ? AND authorization_epoch = ? AND revoked_at IS NULL AND expires_at > ?',
+                [$this->source, $ownerId, $generation, $epoch, gmdate('Y-m-d H:i:s')]
             );
             if (!is_numeric($active) || (int) $active >= 10) {
-                throw new \RuntimeException('The active MCP credential limit has been reached.');
+                throw new \InvalidArgumentException('The active MCP credential limit has been reached.');
             }
             $token = $this->credentials->create(
                 $this->source,
@@ -68,18 +70,18 @@ final class McpCredentialManager
     /** @return list<array<string, mixed>> */
     public function list(UserInterface $user): array
     {
-        [$ownerId] = $this->owner($user);
+        [$ownerId, $generation] = $this->owner($user);
 
         return $this->connection->fetchAllAssociative(
-            'SELECT id, label, allowed_sites, created_at, expires_at, revoked_at, last_used_at FROM mcp_credential WHERE owner_source = ? AND owner_id = ? ORDER BY created_at DESC LIMIT 100',
-            [$this->source, $ownerId]
+            'SELECT id, label, allowed_sites, created_at, expires_at, revoked_at, last_used_at FROM mcp_credential WHERE owner_source = ? AND owner_id = ? AND owner_generation = ? ORDER BY created_at DESC LIMIT 100',
+            [$this->source, $ownerId, $generation]
         );
     }
 
     public function revoke(UserInterface $user, string $id): void
     {
-        [$ownerId] = $this->owner($user);
-        $this->credentials->revoke($id, $this->source, $ownerId);
+        [$ownerId, $generation] = $this->owner($user);
+        $this->credentials->revoke($id, $this->source, $ownerId, $generation);
     }
 
     /** @return array{non-empty-string, non-empty-string} */
@@ -92,11 +94,11 @@ final class McpCredentialManager
         }
         if ($this->source === 'file' && $user instanceof FileUser) {
             $generation = $this->fileUsers->getMcpGeneration($user->getUserIdentifier());
-            if ($generation !== null && $generation !== '') {
+            if ($generation !== null && $generation !== '' && $user->getMcpGeneration() === $generation) {
                 return [$user->getUserIdentifier(), $generation];
             }
         }
 
-        throw new \RuntimeException('MCP identity is unavailable. Initialize file user identities first.');
+        throw new McpIdentityUnavailableException('MCP identity is unavailable. Ask an administrator to initialize file user identities.');
     }
 }
