@@ -1,6 +1,6 @@
 {
     "devDependencies": {
-        "@babel/core": "^8.1.5",
+        "@babel/core": "^8.1.8",
         "@babel/preset-env": "^8.1.5",
         "@popperjs/core": "^2.11.8",
         "@symfony/webpack-encore": "^7.2.1",
@@ -8,10 +8,10 @@
         "bootstrap": "^5.3.9",
         "core-js": "^3.51.0",
         "regenerator-runtime": "^0.14.1",
-        "sass": "^1.108.2",
+        "sass": "^2.1.0",
         "sass-loader": "^17.1.1",
-        "webpack": "^5.113.0",
-        "webpack-cli": "^7.3.1",
+        "webpack": "^5.114.0",
+        "webpack-cli": "^7.3.3",
         "webpack-notifier": "^1.17.0"
     },
     "license": "UNLICENSED",
@@ -31,7 +31,7 @@
     },
     "dependencies": {
         "bootstrap-icons": "^1.13.2",
-        "chart.js": "^4.6.2",
+        "chart.js": "^4.6.3",
         "chartjs-adapter-date-fns": "^3.0.0",
         "date-fns": "^4.4.0"
     }
